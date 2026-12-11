@@ -31,7 +31,7 @@ from datetime import datetime
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DB_FILE = os.path.join(HERE, "Checkpoint2-dbase.sqlite")
-SEED_FILE = os.path.join(HERE, "Checkpoint2-seed.sql")
+SEED_FILE = os.path.join(HERE, "seed.sql")  
 
 # Fixed whitelists: the SQL column used for a search/update comes from here,
 # never from raw user text.
@@ -143,7 +143,7 @@ def pick_album(conn):
     rows = conn.execute(
         """SELECT al.albumID, al.title, ar.name, al.releaseDate
            FROM Albums al JOIN Artists ar ON al.artistID = ar.artistID
-           WHERE al.title LIKE ? ORDER BY al.title""", (f"%{frag}%",)).fetchall()
+           WHERE al.title LIKE ? ORDER BY al.title COLLATE NOCASE""", (f"%{frag}%",)).fetchall()
     return _choose(rows, ["ID", "Album", "Artist", "Released"], "album")
 
 
@@ -153,7 +153,7 @@ def pick_song(conn):
         """SELECT s.songID, s.title, al.title, ar.name
            FROM Songs s JOIN Albums al ON s.albumID = al.albumID
                         JOIN Artists ar ON al.artistID = ar.artistID
-           WHERE s.title LIKE ? ORDER BY s.title""", (f"%{frag}%",)).fetchall()
+           WHERE s.title LIKE ? ORDER BY s.title COLLATE NOCASE""", (f"%{frag}%",)).fetchall()
     return _choose(rows, ["ID", "Song", "Album", "Artist"], "song")
 
 
@@ -507,6 +507,7 @@ def main():
             except sqlite3.Error as err:        # unexpected database problem
                 conn.rollback()
                 print(f"  Database error: {err}")
+            input("\nPress Enter to return to the menu...")
     except (EOFError, KeyboardInterrupt):
         print()
     finally:
