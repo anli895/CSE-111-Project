@@ -408,6 +408,25 @@ def delete_song(conn):
         print(f"  Could not delete (changes undone): {err}")
 
 
+def delete_album(conn):
+    """Delete an album along with its songs and their artist credits."""
+    album_id = pick_album(conn)
+    if album_id is None:
+        return
+    count = conn.execute("SELECT COUNT(*) FROM Songs WHERE albumID = ?",
+                         (album_id,)).fetchone()[0]
+    if not confirm(f"This album has {count} song(s). Delete the album and all its songs?"):
+        print("  Cancelled.")
+        return
+    conn.execute("""DELETE FROM ArtistContributions
+                    WHERE songID IN (SELECT songID FROM Songs WHERE albumID = ?)""",
+                 (album_id,))
+    conn.execute("DELETE FROM Songs WHERE albumID = ?", (album_id,))
+    conn.execute("DELETE FROM Albums WHERE albumID = ?", (album_id,))
+    conn.commit()
+    print("  Album deleted.")
+
+
 def delete_artist(conn):
     """Delete an artist only if they have no albums (otherwise albums would be orphaned)."""
     artist_id = pick_artist(conn)
@@ -476,7 +495,8 @@ MENU = """
   14. Update an artist's country
   15. Delete a song
   16. Delete an artist
-  17. Reset demo data
+  17. Delete an album
+  18. Reset demo data
    0. Exit
 ================================================================"""
 
@@ -485,7 +505,7 @@ ACTIONS = {"1": search_songs, "2": album_tracklist, "3": artist_profile,
            "7": credit_leaderboard, "8": artists_without_albums, "9": add_artist,
            "10": add_album, "11": add_song, "12": credit_artist, "13": update_song,
            "14": update_artist_country, "15": delete_song, "16": delete_artist,
-           "17": reset_demo_data}
+           "17": delete_album, "18": reset_demo_data}
 
 
 def main():
